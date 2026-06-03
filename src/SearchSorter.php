@@ -22,11 +22,13 @@ class SearchSorter
      */
     public function linearSearch(array $items, int|string $target): int
     {
-        // TODO: Loop through the array from index 0 to the last element.
-        // TODO: Compare each value to the target using a consistent equality rule.
-        // TODO: Return the matching index immediately when found.
-        // TODO: Return -1 after the loop if the target is not present.
-        throw new BadMethodCallException('Not implemented');
+        foreach ($items as $index => $value) {
+            if ($value == $target) {
+                return (int)$index;
+            }
+        }
+
+        return -1;
     }
 
     /**
@@ -43,11 +45,26 @@ class SearchSorter
      */
     public function binarySearch(array $items, int|string $target): int
     {
-        // TODO: Track low and high bounds for the current search range.
-        // TODO: Compute the middle index and compare the middle value to the target.
-        // TODO: Narrow the search to the left or right half as appropriate.
-        // TODO: Return the index when the target is found, otherwise return -1.
-        throw new BadMethodCallException('Not implemented');
+        $low = 0;
+        $high = count($items) - 1;
+
+        while ($low <= $high) {
+            $mid = intdiv($low + $high, 2);
+            $midVal = $items[$mid];
+
+            if ($midVal == $target) {
+                return $mid;
+            }
+
+            // Use comparison operators to decide direction
+            if ($midVal < $target) {
+                $low = $mid + 1;
+            } else {
+                $high = $mid - 1;
+            }
+        }
+
+        return -1;
     }
 
     /**
@@ -63,11 +80,31 @@ class SearchSorter
      */
     public function bubbleSort(array $items): array
     {
-        // TODO: Compare adjacent items and swap them when they are out of order.
-        // TODO: Repeat passes until the array is fully sorted.
-        // TODO: Count each comparison iteration performed by the algorithm.
-        // TODO: Return both the sorted array and the iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $n = count($items);
+        $iterations = 0;
+
+        if ($n <= 1) {
+            return ['sorted' => $items, 'iterations' => $iterations];
+        }
+
+        for ($i = 0; $i < $n - 1; $i++) {
+            $swapped = false;
+            for ($j = 0; $j < $n - 1 - $i; $j++) {
+                $iterations++;
+                if ($items[$j] > $items[$j + 1]) {
+                    $tmp = $items[$j + 1];
+                    $items[$j + 1] = $items[$j];
+                    $items[$j] = $tmp;
+                    $swapped = true;
+                }
+            }
+
+            if (!$swapped) {
+                break;
+            }
+        }
+
+        return ['sorted' => $items, 'iterations' => $iterations];
     }
 
     /**
@@ -83,11 +120,26 @@ class SearchSorter
      */
     public function selectionSort(array $items): array
     {
-        // TODO: For each position, search the unsorted portion for the minimum value.
-        // TODO: Swap the minimum value into the current position when needed.
-        // TODO: Count each comparison iteration.
-        // TODO: Return the sorted array and total iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $n = count($items);
+        $iterations = 0;
+
+        for ($i = 0; $i < $n - 1; $i++) {
+            $minIndex = $i;
+            for ($j = $i + 1; $j < $n; $j++) {
+                $iterations++;
+                if ($items[$j] < $items[$minIndex]) {
+                    $minIndex = $j;
+                }
+            }
+
+            if ($minIndex !== $i) {
+                $tmp = $items[$i];
+                $items[$i] = $items[$minIndex];
+                $items[$minIndex] = $tmp;
+            }
+        }
+
+        return ['sorted' => $items, 'iterations' => $iterations];
     }
 
     /**
@@ -103,10 +155,26 @@ class SearchSorter
      */
     public function insertionSort(array $items): array
     {
-        // TODO: Start from the second element and treat earlier elements as the sorted portion.
-        // TODO: Shift larger values to the right until the correct insertion point is found.
-        // TODO: Count each comparison iteration made while searching for the insertion point.
-        // TODO: Return the sorted array and total iteration count.
-        throw new BadMethodCallException('Not implemented');
+        $n = count($items);
+        $iterations = 0;
+
+        for ($i = 1; $i < $n; $i++) {
+            $key = $items[$i];
+            $j = $i - 1;
+
+            while ($j >= 0) {
+                $iterations++;
+                if ($items[$j] > $key) {
+                    $items[$j + 1] = $items[$j];
+                    $j--;
+                } else {
+                    break;
+                }
+            }
+
+            $items[$j + 1] = $key;
+        }
+
+        return ['sorted' => $items, 'iterations' => $iterations];
     }
 }

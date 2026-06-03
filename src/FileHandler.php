@@ -23,12 +23,43 @@ class FileHandler
      */
     public function writeRecord(string $filePath, array $record): bool
     {
-        // TODO: Open the file in write mode ('w') so an existing file is replaced.
-        // TODO: Write the CSV header using the record keys.
-        // TODO: Write the record values in the same column order as the header.
-        // TODO: Close the file handle before returning.
-        // TODO: Implement graceful error handling for invalid paths or write failures.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            return false;
+        }
+
+        $dir = dirname($filePath);
+        if ($dir !== '' && !is_dir($dir)) {
+            if (!@mkdir($dir, 0777, true) && !is_dir($dir)) {
+                return false;
+            }
+        }
+
+        $handle = @fopen($filePath, 'w');
+        if ($handle === false) {
+            return false;
+        }
+
+        $headers = array_keys($record);
+        if (fputcsv($handle, $headers) === false) {
+            fclose($handle);
+            return false;
+        }
+
+        $values = array_map(static function ($v) {
+            if ($v === null) {
+                return '';
+            }
+
+            return (string)$v;
+        }, array_values($record));
+
+        if (fputcsv($handle, $values) === false) {
+            fclose($handle);
+            return false;
+        }
+
+        fclose($handle);
+        return true;
     }
 
     /**
@@ -45,12 +76,33 @@ class FileHandler
      */
     public function readAllRecords(string $filePath): array
     {
-        // TODO: Check whether the target file exists before attempting to open it.
-        // TODO: Read the first row as CSV headers with fgetcsv().
-        // TODO: Read the remaining rows and combine each row with the headers.
-        // TODO: Return an empty array when the file is missing or contains no data.
-        // TODO: Close the file handle in all normal execution paths.
-        throw new BadMethodCallException('Not implemented');
+        if (!is_file($filePath) || filesize($filePath) === 0) {
+            return [];
+        }
+
+        $handle = @fopen($filePath, 'r');
+        if ($handle === false) {
+            return [];
+        }
+
+        $headers = fgetcsv($handle);
+        if ($headers === false) {
+            fclose($handle);
+            return [];
+        }
+
+        $records = [];
+        while (($row = fgetcsv($handle)) !== false) {
+            // Ensure row has same number of columns as headers
+            if (count($row) < count($headers)) {
+                $row = array_pad($row, count($headers), '');
+            }
+
+            $records[] = array_combine($headers, $row) ?: [];
+        }
+
+        fclose($handle);
+        return $records;
     }
 
     /**
@@ -67,11 +119,64 @@ class FileHandler
      */
     public function appendRecord(string $filePath, array $record): bool
     {
-        // TODO: Detect whether the file exists and whether it is empty.
-        // TODO: Open the file in append mode ('a') so new records are added at the end.
-        // TODO: Write headers first if the file is new or empty.
-        // TODO: Append the record values in the same order as the header.
-        // TODO: Close the handle and report success or failure clearly.
-        throw new BadMethodCallException('Not implemented');
+        if (empty($record)) {
+            return false;
+        }
+
+        $exists = is_file($filePath);
+        $isEmpty = !$exists || filesize($filePath) === 0;
+
+        $dir = dirname($filePath);
+        if ($dir !== '' && !is_dir($dir)) {
+            if (!@mkdir($dir, 0777, true) && !is_dir($dir)) {
+                return false;
+            }
+        }
+
+        $handle = @fopen($filePath, 'a');
+        if ($handle === false) {
+            return false;
+        }
+
+        $headers = array_keys($record);
+        if ($isEmpty) {
+            if (fputcsv($handle, $headers) === false) {
+                fclose($handle);
+                return false;
+            }
+        } else {
+            // If file exists and not empty, we should ensure header alignment.
+            // Read the first line to get existing headers.
+            $existingHandle = @fopen($filePath, 'r');
+            if ($existingHandle !== false) {
+                $existingHeaders = fgetcsv($existingHandle);
+                fclose($existingHandle);
+                if (is_array($existingHeaders) && $existingHeaders !== $headers) {
+                    // Preserve existing header order by using existing headers to order values
+                    $ordered = [];
+                    foreach ($existingHeaders as $h) {
+                        $ordered[] = array_key_exists($h, $record) ? (string)$record[$h] : '';
+                    }
+                    if (fputcsv($handle, $ordered) === false) {
+                        fclose($handle);
+                        return false;
+                    }
+                    fclose($handle);
+                    return true;
+                }
+            }
+        }
+
+        $values = array_map(static function ($v) {
+            if ($v === null) {
+                return '';
+            }
+
+            return (string)$v;
+        }, array_values($record));
+
+        $result = fputcsv($handle, $values) !== false;
+        fclose($handle);
+        return $result;
     }
 }

@@ -21,11 +21,18 @@ class FormValidator
      */
     public function validateName(string $name): ?string
     {
-        // TODO: Trim surrounding whitespace before checking length.
-        // TODO: Reject names shorter than 2 characters.
-        // TODO: Reject names that contain digits or unsupported symbols.
-        // TODO: Return null when the name satisfies all rules.
-        throw new BadMethodCallException('Not implemented');
+        $trimmed = trim($name);
+
+        if (mb_strlen($trimmed) < 2) {
+            return 'Name must contain at least 2 characters.';
+        }
+
+        // Allow letters (unicode), spaces, apostrophes and hyphens only
+        if (!preg_match("/^[\p{L} '\\-]+$/u", $trimmed)) {
+            return 'Name contains invalid characters.';
+        }
+
+        return null;
     }
 
     /**
@@ -40,11 +47,17 @@ class FormValidator
      */
     public function validateEmail(string $email): ?string
     {
-        // TODO: Trim the email string before validation.
-        // TODO: Use a dependable validation approach such as filter_var().
-        // TODO: Return an error message when the address is malformed.
-        // TODO: Return null for valid email addresses.
-        throw new BadMethodCallException('Not implemented');
+        $trimmed = trim($email);
+
+        if ($trimmed === '') {
+            return 'Email is required.';
+        }
+
+        if (!filter_var($trimmed, FILTER_VALIDATE_EMAIL)) {
+            return 'Email address is malformed.';
+        }
+
+        return null;
     }
 
     /**
@@ -59,10 +72,15 @@ class FormValidator
      */
     public function validateAge(int $age): ?string
     {
-        // TODO: Check whether the age is below the minimum allowed value of 18.
-        // TODO: Check whether the age is above the maximum allowed value of 100.
-        // TODO: Return null if the age falls within the inclusive valid range.
-        throw new BadMethodCallException('Not implemented');
+        if ($age < 18) {
+            return 'Age must be at least 18.';
+        }
+
+        if ($age > 100) {
+            return 'Age must be 100 or less.';
+        }
+
+        return null;
     }
 
     /**
@@ -79,10 +97,46 @@ class FormValidator
      */
     public function validateAll(array $input): array
     {
-        // TODO: Extract the required fields from the input array safely.
-        // TODO: Call validateName(), validateEmail(), and validateAge().
-        // TODO: Add only the failing fields to the returned errors array.
-        // TODO: Return an empty array when all validations pass.
-        throw new BadMethodCallException('Not implemented');
+        $errors = [];
+
+        $name = isset($input['name']) ? (string)$input['name'] : '';
+        $email = isset($input['email']) ? (string)$input['email'] : '';
+
+        // Age may be provided as string or int; ensure we handle both.
+        $ageVal = $input['age'] ?? null;
+
+        if ($name === '') {
+            $errors['name'] = 'Name is required.';
+        } else {
+            $nameErr = $this->validateName($name);
+            if ($nameErr !== null) {
+                $errors['name'] = $nameErr;
+            }
+        }
+
+        if ($email === '') {
+            $errors['email'] = 'Email is required.';
+        } else {
+            $emailErr = $this->validateEmail($email);
+            if ($emailErr !== null) {
+                $errors['email'] = $emailErr;
+            }
+        }
+
+        if ($ageVal === null || $ageVal === '') {
+            $errors['age'] = 'Age is required.';
+        } else {
+            // If numeric-ish, cast to int; otherwise produce an error.
+            if (is_numeric($ageVal)) {
+                $ageErr = $this->validateAge((int)$ageVal);
+                if ($ageErr !== null) {
+                    $errors['age'] = $ageErr;
+                }
+            } else {
+                $errors['age'] = 'Age must be a number.';
+            }
+        }
+
+        return $errors;
     }
 }

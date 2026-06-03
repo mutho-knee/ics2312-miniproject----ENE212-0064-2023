@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App;
 
-use BadMethodCallException;
-
 class ErrorHandler
 {
     /**
@@ -21,11 +19,20 @@ class ErrorHandler
      */
     public function safeReadFile(string $filePath): string
     {
-        // TODO: Verify that the file exists before attempting to read it.
-        // TODO: Verify that the file is readable.
-        // TODO: Read and return the file contents as a string.
-        // TODO: Throw a clear exception when the file is missing or unreadable.
-        throw new BadMethodCallException('Not implemented');
+        if (!is_file($filePath)) {
+            throw new \RuntimeException(sprintf('File not found: %s', $filePath));
+        }
+
+        if (!is_readable($filePath)) {
+            throw new \RuntimeException(sprintf('File not readable: %s', $filePath));
+        }
+
+        $contents = @file_get_contents($filePath);
+        if ($contents === false) {
+            throw new \RuntimeException(sprintf('Failed to read file: %s', $filePath));
+        }
+
+        return $contents;
     }
 
     /**
@@ -42,11 +49,19 @@ class ErrorHandler
      */
     public function safeWriteFile(string $filePath, string $content): int
     {
-        // TODO: Attempt to write the full string content to the target path.
-        // TODO: Return the exact number of bytes written when successful.
-        // TODO: Detect unwritable paths or failed writes.
-        // TODO: Throw a clear exception when the write cannot be completed.
-        throw new BadMethodCallException('Not implemented');
+        $dir = dirname($filePath);
+        if (!is_dir($dir)) {
+            if (!@mkdir($dir, 0777, true) && !is_dir($dir)) {
+                throw new \RuntimeException(sprintf('Failed to create directory: %s', $dir));
+            }
+        }
+
+        $bytes = @file_put_contents($filePath, $content, LOCK_EX);
+        if ($bytes === false) {
+            throw new \RuntimeException(sprintf('Failed to write to file: %s', $filePath));
+        }
+
+        return (int) $bytes;
     }
 
     /**
@@ -63,9 +78,10 @@ class ErrorHandler
      */
     public function safeDivide(int|float $dividend, int|float $divisor): float
     {
-        // TODO: Check whether the divisor is zero before performing division.
-        // TODO: Throw a clear exception when division by zero is attempted.
-        // TODO: Perform the division and return the result as a float.
-        throw new BadMethodCallException('Not implemented');
+        if ($divisor == 0) {
+            throw new \RuntimeException('Division by zero');
+        }
+
+        return (float) ($dividend / $divisor);
     }
 }
